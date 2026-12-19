@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ian Smith · Product strategist &amp; UX designer</title>
+<meta name="description" content="Ian Smith. Product strategist and UX designer. BFA, University of North Texas, May 2027.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ian Smith">
+<meta property="og:title" content="Ian Smith · Product strategist &amp; UX designer">
+<meta property="og:description" content="I turn what people need into products teams can build.">
+<meta property="og:url" content="https://igneousid.github.io/vaporwave/">
+<meta property="og:image" content="https://igneousid.github.io/vaporwave/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffd6f2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,500;1,700&family=Space+Grotesk:wght@400;500;700&family=Space+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="js/app.js"></script>
+<script type="module" src="js/scene.js"></script>
+</head>
+<body>
+<a class="skip" href="#work">Skip to work</a>
+
+<!-- The 3D scene. Decorative: everything in it is also in the text panel. -->
+<div id="stage" class="stage" aria-hidden="true">
+  <canvas id="gl"></canvas>
+  <div id="tags" class="tags"></div>
+</div>
+<p class="hint" id="hint" aria-hidden="true">drag to spin · click the crystal</p>
+
+<main class="panel" id="panel">
+  <header class="win win--intro">
+    <div class="win-bar"><span>ian_smith.exe</span><i aria-hidden="true"></i></div>
+    <div class="win-body">
+      <p class="kicker" data-intro="role">Product strategist &amp; UX designer</p>
+      <h1>Ian <em>Smith</em></h1>
+      <p class="title" data-intro="title">I turn what people need into products teams can build.</p>
+      <ul class="proof">
+        <li>BFA UX Design, minor in CS · UNT · May 2027</li>
+        <li>Innovation intern, DFW Airport</li>
+        <li>Lead web developer, EndoMD</li>
+      </ul>
+      <p class="actions">
+        <a class="btn btn--hot" href="resume.pdf" target="_blank" rel="noopener">Resume</a>
+        <a class="btn" href="mailto:ian@smith-family.me">Email</a>
+        <a class="btn" href="https://www.linkedin.com/in/iansmithdesign" target="_blank" rel="noopener">LinkedIn</a>
+      </p>
+    </div>
+  </header>
+
+  <section id="work" aria-labelledby="work-h">
+    <h2 id="work-h" class="label">Selected work <span>03</span></h2>
+
+    <article class="win card" data-id="0" id="dfw">
+      <div class="win-bar"><span>01 · Research</span><i aria-hidden="true"></i></div>
+      <div class="win-body">
+        <h3>DFW Consumer Council</h3>
+        <p class="out">Traveler feedback in 10 days, not 2 months.</p>
+        <dl class="stats">
+          <div><dt>10 days</dt><dd>concept to answers</dd></div>
+          <div><dt>250</dt><dd>travelers, first study</dd></div>
+          <div><dt>~$5K</dt><dd>per study, was $15–25K</dd></div>
+        </dl>
+        <p class="meta">Project lead · DFW Airport · 2026</p>
+        <p class="note">I stood up the airport’s first consumer council, mostly solo, after losing half my internship to delays.</p>
+      </div>
+    </article>
+
+    <article class="win card" data-id="1" id="energy">
+      <div class="win-bar"><span>02 · System design</span><i aria-hidden="true"></i></div>
+      <div class="win-body">
+        <h3>Cooperative Connections</h3>
+        <p class="out">Mapping the help rural communities already have.</p>
+        <dl class="stats">
+          <div><dt>4</dt><dd>outage journeys mapped</dd></div>
+          <div><dt>2</dt><dd>linked products, one network</dd></div>
+          <div><dt>0</dt><dd>new infrastructure</dd></div>
+        </dl>
+        <p class="meta">Team lead &amp; PM · UNT capstone · 2026</p>
+        <p class="note">A co-op dashboard and partner portal that find coverage gaps and fill them with local help.</p>
+      </div>
+    </article>
+
+    <article class="win card" data-id="2" id="heatwise">
+      <div class="win-bar"><span>03 · UX &amp; product</span><i aria-hidden="true"></i></div>
+      <div class="win-body">
+        <h3>HeatWise</h3>
+        <p class="out">Personal heat risk for cities not built for heat.</p>
+        <dl class="stats">
+          <div><dt>28</dt><dd>“how might we”s, cut to 1</dd></div>
+          <div><dt>4</dt><dd>personas</dd></div>
+          <div><dt>4</dt><dd>core features</dd></div>
+        </dl>
+        <p class="meta">Team lead &amp; PM · UNT capstone · 2026</p>
+        <p class="note">A mobile app that says what today’s heat means for your body, and where to cool down now.</p>
+      </div>
+    </article>
+  </section>
+
+  <section class="win win--about" aria-labelledby="about-h">
+    <div class="win-bar"><span>about.txt</span><i aria-hidden="true"></i></div>
+    <div class="win-body">
+      <h2 id="about-h" class="label">About</h2>
+      <p>I think in systems. I started in engineering and moved to design for its range. Product strategy is where the two meet.</p>
+      <p>I learn first, start big, then simplify. I tell the story: improv, Toastmasters, a lot of whiteboards.</p>
+      <p class="muted">Off the clock: Texas state parks, hockey, making things, good coffee.</p>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>Open to full-time roles in 2027: product strategy, UX design, project management.</p>
+    <p><a href="mailto:ian@smith-family.me">ian@smith-family.me</a> · <a href="https://igneousid.github.io/IanSmith_Portfolio/">Full portfolio ↗</a></p>
+  </footer>
+</main>
+</body>
+</html>
