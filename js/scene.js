@@ -176,11 +176,35 @@ const crystal = new THREE.Group();
 crystal.position.y = CRYSTAL_Y;
 const crystalGeo = new THREE.IcosahedronGeometry(0.85, 0);
 crystalGeo.scale(1, 1.3, 1);
+// Each face knows its centre and a random number, so it can fly apart on its own.
+{
+  const pa = crystalGeo.attributes.position;
+  const centers = new Float32Array(pa.count * 3);
+  const rand = new Float32Array(pa.count);
+  for (let f = 0; f < pa.count; f += 3) {
+    const r = Math.random();
+    for (let k = 0; k < 3; k++) {
+      const c = [0, 1, 2].map((ax) => (pa.getComponent(f, ax) + pa.getComponent(f + 1, ax) + pa.getComponent(f + 2, ax)) / 3);
+      centers.set(c, (f + k) * 3);
+      rand[f + k] = r;
+    }
+  }
+  crystalGeo.setAttribute('aCenter', new THREE.BufferAttribute(centers, 3));
+  crystalGeo.setAttribute('aRand', new THREE.BufferAttribute(rand, 1));
+}
 // Holographic foil: colour shifts with the angle of each facet to the viewer.
 const holo = new THREE.ShaderMaterial({
-  uniforms: { uTime: { value: 0 }, uShift: { value: 0 } },
-  vertexShader: `varying vec3 vW; varying vec3 vV;
-    void main(){ vec4 w = modelMatrix*vec4(position,1.); vW = w.xyz; vV = cameraPosition - w.xyz;
+  uniforms: { uTime: { value: 0 }, uShift: { value: 0 }, uBurst: { value: 0 }, uCharge: { value: 0 } },
+  vertexShader: `attribute vec3 aCenter; attribute float aRand;
+    uniform float uBurst; uniform float uCharge;
+    varying vec3 vW; varying vec3 vV;
+    vec3 rot(vec3 v, vec3 k, float a){ return v*cos(a) + cross(k,v)*sin(a) + k*dot(k,v)*(1.-cos(a)); }
+    void main(){
+      vec3 dir = normalize(aCenter);
+      vec3 local = position - aCenter;
+      local = rot(local, normalize(cross(dir, vec3(.2,1.,.3))), uBurst * (1.5 + aRand * 3.));
+      vec3 p = aCenter * (1. - uCharge * .14) + local * (1. - uCharge * .1) + dir * uBurst * (1.1 + aRand * 1.8);
+      vec4 w = modelMatrix*vec4(p,1.); vW = w.xyz; vV = cameraPosition - w.xyz;
       gl_Position = projectionMatrix*viewMatrix*w; }`,
   fragmentShader: `uniform float uTime; uniform float uShift; varying vec3 vW; varying vec3 vV;
     // pink -> violet -> cyan -> peach, looping
@@ -229,6 +253,17 @@ halo.position.y = CRYSTAL_Y;
 halo.renderOrder = -1;
 scene.add(halo);
 
+// Shockwave that runs across the floor when the crystal bursts.
+const wave = new THREE.Mesh(
+  new THREE.RingGeometry(0.92, 1, 96),
+  new THREE.MeshBasicMaterial({ color: 0xff3fb4, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }),
+);
+wave.rotation.x = -Math.PI / 2;
+wave.position.y = 0.03;
+wave.renderOrder = 1;
+scene.add(wave);
+let waveT = -1;
+
 // ---------- Orbiting project objects ----------
 const R = 2.25;
 const orbit = new THREE.Group();
@@ -273,6 +308,10 @@ let vel = 0;             // drag inertia
 let selected = -1;
 let glitchT = 0;
 let idleUntil = 0;
+let charge = 0;          // 0..1 while the crystal is held down
+let burst = 0, burstVel = 0;
+let aesthetic = false;   // secret mode (see fx.js)
+let gridPos = 0, warp = 0, lastScroll = scrollY;
 const pointer = new THREE.Vector2(0, 0);
 const look = new THREE.Vector2(0, 0);
 
@@ -295,9 +334,25 @@ function pick(i, fromCrystal = false) {
   hideHint();
 }
 
+function shatter(power) {
+  burstVel = 3.5 + power * 5;
+  glitchT = 1;
+  waveT = 0;
+  canvas.classList.remove('rgb'); void canvas.offsetWidth; canvas.classList.add('rgb');
+  hideHint();
+}
+
+window.addEventListener('vw:aesthetic', (e) => { aesthetic = e.detail; glitchT = 1; });
+
+// Scrolling speeds up the grid, like a warp.
+addEventListener('scroll', () => {
+  warp = Math.min(warp + Math.abs(scrollY - lastScroll) * 0.015, 5);
+  lastScroll = scrollY;
+}, { passive: true });
+
 window.addEventListener('vw:select', (e) => {
   selected = e.detail;
-  target = frontAngle(selected);
+  target = selected < 0 ? null : frontAngle(selected);
   vel = 0;
   sats.forEach((s, j) => s.tag.classList.toggle('on', j === selected));
 });
@@ -317,7 +372,9 @@ function ndc(e) {
 }
 
 canvas.addEventListener('pointerdown', (e) => {
-  down = { x: e.clientX, y: e.clientY, moved: false };
+  ray.setFromCamera(ndc(e), camera);
+  const onGem = ray.intersectObject(gem).length > 0 && Math.abs(burst) < 0.2;
+  down = { x: e.clientX, y: e.clientY, moved: false, onGem };
   lastX = e.clientX; lastT = performance.now();
   vel = 0;
   canvas.setPointerCapture(e.pointerId);
@@ -334,6 +391,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y) > 6) {
     if (!down.moved) { canvas.classList.add('dragging'); hideHint(); }
     down.moved = true;
+    down.onGem = false;
     target = null;
   }
   if (down.moved) {
@@ -347,7 +405,9 @@ canvas.addEventListener('pointermove', (e) => {
 });
 canvas.addEventListener('pointerup', (e) => {
   canvas.classList.remove('dragging');
-  if (down && !down.moved) {
+  if (down?.onGem && charge > 0.3) {
+    shatter(charge);          // held long enough: burst
+  } else if (down && !down.moved) {
     ray.setFromCamera(ndc(e), camera);
     const hit = ray.intersectObjects([gem, ...sats.map((s) => s.mesh)])[0];
     if (hit) {
@@ -358,6 +418,8 @@ canvas.addEventListener('pointerup', (e) => {
   if (down?.moved) idleUntil = performance.now() + 4000;
   down = null;
 });
+canvas.addEventListener('pointercancel', () => { down = null; canvas.classList.remove('dragging'); });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('pointerleave', () => pointer.set(0, 0));
 
 // ---------- Layout ----------
@@ -389,7 +451,28 @@ function frame() {
   const t = clock.elapsedTime;
   const now = performance.now();
 
-  if (!reduce) { floorMat.uniforms.uTime.value = t * 2.2; holo.uniforms.uTime.value = t; }
+  // Grid: steady scroll, faster in aesthetic mode, plus a warp from page scrolling.
+  warp *= Math.pow(0.08, dt);
+  if (!reduce) {
+    gridPos += dt * (2.2 * (aesthetic ? 3 : 1) + warp * 9);
+    floorMat.uniforms.uTime.value = gridPos;
+    holo.uniforms.uTime.value = t * (aesthetic ? 4 : 1);
+  }
+
+  // Hold to charge, release to burst; a damped spring pulls the shards home.
+  charge = down?.onGem ? Math.min(charge + dt / 1.1, 1) : Math.max(charge - dt * 4, 0);
+  burstVel += (-7 * burst - 2.6 * burstVel) * dt;
+  burst = Math.max(burst + burstVel * dt, -0.08);
+  holo.uniforms.uBurst.value = burst;
+  holo.uniforms.uCharge.value = charge;
+  edges.material.opacity = 0.5 * Math.max(0, 1 - Math.abs(burst) * 4);
+  if (waveT >= 0) {
+    waveT += dt;
+    const k = waveT / 1.4;
+    wave.scale.setScalar(1 + k * 14);
+    wave.material.opacity = 0.8 * Math.max(0, 1 - k);
+    if (k >= 1) waveT = -1;
+  }
   holo.uniforms.uShift.value += glitchT * dt * 1.5;
 
   // Orbit: ease to a pick, coast after a drag, otherwise drift.
@@ -398,13 +481,13 @@ function frame() {
   } else if (!down) {
     angle += vel;
     vel *= 0.94;
-    if (!reduce && Math.abs(vel) < 0.0005 && now > idleUntil) angle += dt * 0.18;
+    if (!reduce && Math.abs(vel) < 0.0005 && now > idleUntil) angle += dt * (aesthetic ? 0.9 : 0.18);
   }
   orbit.rotation.y = angle;
 
   // Crystal: slow spin, bob, lean toward the pointer, kick on a pick.
   glitchT = Math.max(0, glitchT - dt * 2.2);
-  const spin = reduce ? 0 : dt * (0.35 + glitchT * 6);
+  const spin = reduce ? 0 : dt * ((aesthetic ? 1.4 : 0.35) + glitchT * 6 + charge * 5);
   gem.rotation.y += spin; edges.rotation.y = gem.rotation.y;
   cage.rotation.y -= spin * 0.5; cage.rotation.x += spin * 0.2;
   look.lerp(pointer, 0.05);
@@ -413,6 +496,11 @@ function frame() {
   const bob = reduce ? 0 : Math.sin(t * 1.3) * 0.08;
   crystal.position.y = CRYSTAL_Y + bob;
   crystal.scale.setScalar(1 + glitchT * 0.08);
+  // Tremble while charging.
+  crystal.position.x = charge ? (Math.random() - 0.5) * 0.05 * charge : 0;
+  cage.scale.setScalar(1 - charge * 0.18 + Math.max(burst, 0) * 0.35);
+  cage.material.opacity = 0.35 + charge * 0.4;
+  halo.scale.setScalar(4.2 + charge * 1.6 + Math.max(burst, 0) * 2);
 
   sats.forEach((s, i) => {
     const a = i * STEP;

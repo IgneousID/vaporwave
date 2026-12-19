@@ -17,11 +17,16 @@ Static site, no build step. GitHub Pages serves the files as they are. three.js 
 
 ## Interaction
 
-- Drag the scene to spin the orbit.
+- Drag the scene to spin the orbit. Scrolling the page speeds up the grid like a warp.
 - Click an orbiting object or its tag to bring that project forward and highlight its card.
-- Click the crystal to jump to the next project.
-- Click a card to turn the orbit to it.
-- Respects reduced motion. Without WebGL the page is text only.
+- Click the crystal to jump to the next project. Press and hold it to charge it, then let go: it bursts into shards that spring back, with a shockwave across the floor.
+- Scroll the cards: the card in the middle of the screen turns the orbit to its project. Back at the top, the orbit drifts again.
+- Click a card to turn the orbit to it. With a mouse, cards tilt toward the cursor with a holographic sheen.
+- With a mouse, drag any window by its title bar. Double-click the bar to send it home.
+- Secret: type "aesthetic" (or triple-click/tap the name) for ａｅｓｔｈｅｔｉｃ mode. Do it again to leave.
+- Respects reduced motion (no tilt, no idle motion). Without WebGL the page is text only.
+
+Files: `js/fx.js` holds the window drag, card tilt and aesthetic mode.
 
 ## Links from each resume
 
