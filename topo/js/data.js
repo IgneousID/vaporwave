@@ -1,7 +1,6 @@
 // Loads a map pack and turns it into the arrays and rasters the renderer needs.
 
 export const FT = 3.28084;
-export const INTERVAL_FT = 100;            // contour interval; every 5th line is an index line
 
 export async function loadMap(id) {
   const [meta, buf] = await Promise.all([
@@ -10,23 +9,31 @@ export async function loadMap(id) {
       new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),
   ]);
   const n = meta.n, b = new Uint8Array(buf), half = n * n;
-  // Heights in contour levels (1 level = INTERVAL_FT). Whole numbers are contour lines.
-  const e = new Float32Array(n * n);
-  let min = Infinity, max = -Infinity;
+  const q = new Uint16Array(n * n);
   for (let y = 0; y < n; y++) {
     let v = 0;
     for (let x = 0; x < n; x++) {
       const i = y * n + x;
       v += ((b[i] | (b[half + i] << 8)) << 16) >> 16;
-      const l = (meta.zmin + v * meta.q) * FT / INTERVAL_FT;
-      e[i] = l;
-      if (l < min) min = l;
-      if (l > max) max = l;
+      q[i] = v;
     }
+  }
+  return unpack({ meta, q });
+}
+// q: heights in steps of meta.q metres above meta.zmin.
+export function unpack({ meta, q, sea }) {
+  const n = meta.n, interval = meta.interval || 100;      // feet between contours; every 5th line is an index line
+  // Heights in contour levels. Whole numbers are contour lines.
+  const e = new Float32Array(n * n);
+  let min = Infinity, max = -Infinity;
+  for (let i = 0; i < e.length; i++) {
+    const l = e[i] = (meta.zmin + q[i] * meta.q) * FT / interval;
+    if (l < min) min = l;
+    if (l > max) max = l;
   }
   // The grade the car cuts to: half a level under the lowest line, so flat ground carries no contour.
   const base = Math.floor(min) - 0.5;
-  return { meta, n, e, base, max, utm: utmAffine(meta) };
+  return { meta, n, e, sea, base, max, interval, utm: utmAffine(meta) };
 }
 const ok = r => { if (!r.ok) throw new Error(`${r.status} ${r.url}`); return r; };
 
@@ -41,7 +48,7 @@ function utm(lat, lon) {
   const p = lat * Math.PI / 180, dl = (lon - (zone * 6 - 183)) * Math.PI / 180;
   const N = a / Math.sqrt(1 - e2 * Math.sin(p) ** 2), T = Math.tan(p) ** 2, C = ep * Math.cos(p) ** 2, A = dl * Math.cos(p);
   const M = a * ((1 - e2 / 4 - 3 * e2 ** 2 / 64) * p - (3 * e2 / 8 + 3 * e2 ** 2 / 32) * Math.sin(2 * p) + 15 * e2 ** 2 / 256 * Math.sin(4 * p));
-  return [500 + k0 * N * (A + (1 - T + C) * A ** 3 / 6), k0 * (M + N * Math.tan(p) * (A * A / 2 + (5 - T + 9 * C) * A ** 4 / 24)), zone];
+  return [500 + k0 * N * (A + (1 - T + C) * A ** 3 / 6), k0 * (M + N * Math.tan(p) * (A * A / 2 + (5 - T + 9 * C) * A ** 4 / 24)) + (lat < 0 ? 10000 : 0), zone];
 }
 // World units -> UTM kilometres. Over 15 km a linear fit is good to a few metres.
 function utmAffine(meta) {
@@ -57,7 +64,7 @@ function utmAffine(meta) {
 
 // ---------- vector layers -> two RGB masks ----------
 // a: R water fill, G streams, B woods.   b: R roads, G trails, B ice.
-export function rasterize({ meta, n }, size) {
+export function rasterize({ meta, n, sea }, size) {
   const s = size / n;
   const make = () => {
     const c = document.createElement('canvas'); c.width = c.height = size;
@@ -75,11 +82,22 @@ export function rasterize({ meta, n }, size) {
       for (let i = 0; i < p.length; i += 2) { x += p[i] / 8; y += p[i + 1] / 8; i ? g.lineTo(x, y) : g.moveTo(x, y); }
     }
   };
-  const fill = (g, k, c) => { path(g, meta[k]); g.fillStyle = c; g.fill('evenodd'); };
+  // Printed sheets hold one merged set of rings; built maps hold one set per feature, as features may overlap.
+  const fill = (g, k, c) => {
+    const sets = Array.isArray(meta[k]?.[0]?.[0]) ? meta[k] : [meta[k]];
+    g.fillStyle = c;
+    for (const s of sets) { path(g, s); g.fill('evenodd'); }
+  };
   const line = (g, k, c, w, dash = []) => { path(g, meta[k]); g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash); g.stroke(); };
   const [ca, a] = make(), [cb, b] = make();
   fill(a, 'woods', '#00f');
   fill(a, 'water', '#f00');
+  if (sea) {
+    const t = document.createElement('canvas'); t.width = t.height = n;
+    const tg = t.getContext('2d'), im = tg.createImageData(n, n);
+    for (let i = 0; i < sea.length; i++) if (sea[i]) { im.data[i * 4] = 255; im.data[i * 4 + 3] = 255; }
+    tg.putImageData(im, 0, 0); a.drawImage(t, 0, 0, n, n);
+  }
   line(a, 'stream', '#0f0', 0.75);
   line(a, 'dry', '#0a0', 0.6, [3, 1.4, 0.4, 1.4]);
   b.lineCap = 'butt';

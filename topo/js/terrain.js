@@ -220,7 +220,7 @@ export class Terrain {
   }
   elevation(x, y) {
     const { n, e } = this.map, c = v => Math.max(0, Math.min(n - 1, Math.floor(v)));
-    return e[c(y) * n + c(x)] * 100;
+    return e[c(y) * n + c(x)] * this.map.interval;
   }
 
   // Record a sweep of the car body from one point to another.
@@ -239,7 +239,7 @@ export class Terrain {
       const px = i * 2 + 1 - x0, py = j * 2 + 1 - y0, t = Math.max(0, Math.min(1, (px * dx + py * dy) / l));
       if ((px - t * dx) ** 2 + (py - t * dy) ** 2 > R * R) continue;
       this.flat[k] = 1; this.flatCount++;
-      this.volume += (e[(j * 2) * n + i * 2] - base) * 30.48 * cell;    // cubic metres
+      this.volume += (e[(j * 2) * n + i * 2] - base) * this.map.interval * .3048 * cell;    // cubic metres
     }
   }
 

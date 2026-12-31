@@ -47,6 +47,8 @@ Drive a 4x4 over real topographic maps. The car cuts the ground flat; contours b
 | Next sheet | M | Back | Sheet names |
 | Zoom | | | Mouse wheel |
 
+**My maps** adds a map of any place between 80° S and 80° N. Search or type a latitude and longitude, move the frame, name it, and build. It takes about 10 to 60 seconds. Maps are saved in that browser only (IndexedDB). The page address of a saved map is a link: anyone who opens it gets the same map built in their own browser. If the OpenStreetMap servers are busy, the map is saved with contours only, and **Get details** in the list tries again.
+
 Link to a sheet with `#teton`, `#yosemite`, `#chisos` or `#sthelens`.
 
 | File | What it does |
@@ -57,7 +59,12 @@ Link to a sheet with `#teton`, `#yosemite`, `#chisos` or `#sthelens`.
 | `js/letters.js` | Map lettering; each character can be knocked loose. |
 | `js/input.js` | Keyboard, gamepad and drag stick. |
 | `js/data.js` | Loads map packs; UTM and lat/long. |
+| `js/maps.js` | The My maps window: search, frame picker, saved list, shared links. |
+| `js/survey.js` | Builds a map in the browser from elevation tiles and OpenStreetMap. |
+| `js/store.js` | Saves maps in IndexedDB. |
 | `data/` | One height file (`.bin`) and one vector file (`.json`) per map. |
 | `tools/build_maps.py` | Rebuilds `data/` from USGS sources. Add a map in `MAPS`, then add its id to `SHEETS` in `js/main.js` and a button in `topo/index.html`. |
 
-Data: USGS 7.5-minute topo vector sheets, USGS GNIS names, and USGS 3DEP elevation through AWS Terrain Tiles. The large area titles are placed by hand.
+Built maps: elevation from AWS Terrain Tiles, search from Nominatim, map data from Overpass, © OpenStreetMap contributors.
+
+Printed sheets: USGS 7.5-minute topo vector sheets, USGS GNIS names, and USGS 3DEP elevation through AWS Terrain Tiles. The large area titles are placed by hand.

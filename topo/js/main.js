@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { loadMap, toLatLon } from './data.js';
+import { loadMap, unpack, toLatLon } from './data.js';
+import { Maps, linkFor, readLink, store as saved } from './maps.js';
 import { Terrain } from './terrain.js';
 import { Letters } from './letters.js';
 import { Car } from './car.js';
@@ -45,11 +46,12 @@ const cam = { x: 0, y: 0, pitch: 90, yaw: 0, relief: 0, size: 400 };
 let W = 1, H = 1, dpr = Math.min(devicePixelRatio || 1, 2);
 
 // ---------- sheets ----------
-async function openSheet(id, first) {
+// src: the id of a printed sheet, or a function that resolves to a built map pack.
+async function openSheet(src, first) {
   const ticket = ++loading;
   document.body.classList.add('loading'); say('Unfolding the sheet…');
   try {
-    const [m] = await Promise.all([loadMap(id), Promise.all(['500 80px Archivo', 'italic 400 80px "Libre Caslon Text"'].map(f => document.fonts.load(f).catch(() => {})))]);
+    const [m] = await Promise.all([typeof src === 'string' ? loadMap(src) : src().then(unpack), Promise.all(['500 80px Archivo', 'italic 400 80px "Libre Caslon Text"'].map(f => document.fonts.load(f).catch(() => {})))]);
     if (ticket !== loading) return;
     map = m;
   } catch (err) {
@@ -69,10 +71,12 @@ async function openSheet(id, first) {
   Object.assign(cam, { x: sx, y: sy });
   const m = map.meta;
   $('#title').textContent = m.title; $('#place').textContent = m.place;
-  $('#sheets').textContent = `USGS 7.5-minute sheets: ${m.sheets.join(', ')}`;
+  $('#sheets').textContent = m.custom ? '' : `USGS 7.5-minute sheets: ${m.sheets.join(', ')}. Elevation: USGS 3DEP via AWS Terrain Tiles.`;
+  $('#osm').hidden = !m.custom; $('#interval').textContent = map.interval;
   document.title = `${m.title} · Topo Drive`;
-  for (const b of document.querySelectorAll('[data-sheet]')) b.setAttribute('aria-pressed', b.dataset.sheet === id);
-  history.replaceState(null, '', '#' + id);
+  for (const b of document.querySelectorAll('[data-sheet]')) b.setAttribute('aria-pressed', b.dataset.sheet === m.id);
+  $('#maps-open').classList.toggle('on', !!m.custom);
+  history.replaceState(null, '', m.custom ? linkFor(m) : '#' + m.id);
   document.body.classList.remove('loading'); say('');
 }
 function say(t) { const e = $('#say'); e.textContent = t; e.hidden = !t; }
@@ -94,8 +98,13 @@ function key(code) {
   if (code === 'KeyV') setView((view + 1) % VIEWS.length);
   else if (code === 'KeyR') restore();
   else if (code === 'KeyC') setInk(ink === 'survey' ? 'vapor' : 'survey');
-  else if (code === 'KeyM' && map) openSheet(SHEETS[(SHEETS.indexOf(map.meta.id) + 1) % SHEETS.length]);
+  else if (code === 'KeyM' && map) nextSheet();
 }
+async function nextSheet() {
+  const mine = await saved.list().catch(() => []), ids = [...SHEETS, ...mine.map(m => m.id)], id = ids[(ids.indexOf(map.meta.id) + 1) % ids.length];
+  openSheet(SHEETS.includes(id) ? id : () => saved.load(id));
+}
+const maps = new Maps({ openPack: pack => openSheet(async () => pack), current: () => map?.meta.id });
 const on = (sel, code) => $(sel).addEventListener('click', e => { key(code); if (e.detail) e.currentTarget.blur(); });
 on('#view', 'KeyV'); on('#restore', 'KeyR'); on('#ink', 'KeyC');
 for (const b of document.querySelectorAll('[data-sheet]')) b.addEventListener('click', e => { openSheet(b.dataset.sheet); if (e.detail) b.blur(); });
@@ -233,13 +242,18 @@ function frame(now) {
   const dt = Math.min(raw, .05); time += dt; adapt(raw); tick(dt);
 }
 function tick(dt) {
-  if (!document.body.classList.contains('loading')) drive(dt);
+  if (!document.body.classList.contains('loading') && !maps.box.open) drive(dt);
   terrain.update(dt, car.body()); letters.update(dt, car); car.pose(dt, time); moveCamera(dt);
   renderer.render(scene, camera);
   drawStrip(); drawScale(); index.draw(); readouts();
 }
 
 setInk(INKS[store.get('topo-ink')] ? store.get('topo-ink') : 'survey'); setView(0); resize();
-const asked = location.hash.slice(1);
-openSheet(SHEETS.includes(asked) ? asked : 'teton', true).then(() => requestAnimationFrame(frame));
-window.topo = { tick, car, terrain, letters, cam, input, setView, setInk, restore, openSheet, get map() { return map; }, get dpr() { return dpr; } };
+// A shared link opens the saved copy, or builds and saves the map if this browser does not have it yet.
+const fromLink = l => async () => await saved.load(l.id).catch(() => null) || (await maps.make(l, say)).pack;
+function firstSheet() {
+  const asked = location.hash.slice(1), link = readLink(location.hash);
+  return openSheet(SHEETS.includes(asked) ? asked : link ? fromLink(link) : 'teton', true).then(() => { if (!map) return openSheet('teton', true); });
+}
+firstSheet().then(() => requestAnimationFrame(frame));
+window.topo = { tick, car, terrain, letters, cam, input, setView, setInk, restore, openSheet, maps, get map() { return map; }, get dpr() { return dpr; } };

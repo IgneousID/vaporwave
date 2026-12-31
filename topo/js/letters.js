@@ -97,6 +97,12 @@ export class Letters {
     return true;
   }
 
+  // Built maps carry their own name across the middle of the sheet.
+  titleArc(title) {
+    const s = title.toUpperCase();
+    return [[s, Math.min(23, 330 / this.width(0, s)), [270, 420, 512, 300, 754, 420]]];
+  }
+
   setMap(map) {
     this.g.length = 0; this.map = map;
     const taken = [], { meta, n, e } = map;
@@ -105,7 +111,7 @@ export class Letters {
     const take = (x, y, w, h) => !hit(x, y, w, h) && taken.push([x, y, w, h]);
     const since = i => { for (const g of this.g.slice(i)) taken.push([g.x, g.y, g.size, g.size]); };
 
-    for (const [s, size, [x0, y0, cx, cy, x1, y1]] of AREA[meta.id] || []) {
+    for (const [s, size, [x0, y0, cx, cy, x1, y1]] of AREA[meta.id] || this.titleArc(meta.title)) {
       const pts = Array.from({ length: 41 }, (_, i) => { const t = i / 40, u = 1 - t; return [u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1]; });
       const i = this.g.length; this.along(s, pts, size, STYLE.area, true); since(i);
     }
@@ -117,6 +123,8 @@ export class Letters {
       this.straight(t, l.x, l.y - 7, 0, s, STYLE.name);
       this.straight(ft, l.x, l.y + 6.2, 0, 5, STYLE.name);
     }
+    for (const l of by('town').sort((a, b) => b.w - a.w).slice(0, 30))
+      if (take(l.x, l.y, this.width(0, l.t, .02) * l.w, l.w * 1.3)) this.straight(l.t, l.x, l.y, 0, l.w, STYLE.name);
     for (const k of ['water', 'ice']) for (const l of by(k).sort((a, b) => b.w - a.w).slice(0, 14)) {
       const s = l.w > 900 ? 8.5 : 6, words = l.t.split(' '), two = words.length > 1 && l.w > 250;
       const rows = two ? [words.slice(0, -1).join(' '), words.at(-1)] : [l.t], w = Math.max(...rows.map(r => this.width(1, r) * s));
@@ -152,7 +160,7 @@ export class Letters {
         const tx = -dy / sl * 7, ty = dx / sl * 7;        // a straight run of line reads best
         const bend = Math.abs(e[Math.round(y + ty) * n + Math.round(x + tx)] - v) + Math.abs(e[Math.round(y - ty) * n + Math.round(x - tx)] - v);
         const score = bend + sl * .6 + off * 8;
-        if (!best || score < best.score) best = { score, x, y, dx, dy, v: Math.round(v / 5) * 500 };
+        if (!best || score < best.score) best = { score, x, y, dx, dy, v: Math.round(v / 5) * 5 * map.interval };
       }
       if (best && best.score < .55 && take(best.x + .5, best.y + .5, 15, 15)) {
         let r = Math.atan2(best.dx, -best.dy); if (Math.cos(r) < 0) r += Math.PI;

@@ -7,7 +7,7 @@ export class Input {
     this.k = {}; this.pad = {}; this.stick = null; this.used = false; this.edge = {};
     const typing = e => e.target.closest?.('button, a, select') && (e.code === 'Space');
     addEventListener('keydown', e => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
       const k = KEYS[e.code];
       if (k) { if (typing(e)) return; this.k[k] = true; this.used = true; e.preventDefault(); }
       else if (!e.repeat) onKey(e.code);

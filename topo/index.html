@@ -54,7 +54,7 @@
       <p id="ratio">1:50 000</p>
       <p><i id="bar-mi"></i><span></span></p>
       <p><i id="bar-km"></i><span></span></p>
-      <p>Contour interval 100 feet</p>
+      <p><span>Contour interval <span id="interval">100</span> feet</span></p>
     </div>
     <div class="ctl">
       <div class="sheets" role="group" aria-label="Map sheet">
@@ -62,6 +62,7 @@
         <button type="button" data-sheet="yosemite" aria-pressed="false">Yosemite</button>
         <button type="button" data-sheet="chisos" aria-pressed="false">Chisos</button>
         <button type="button" data-sheet="sthelens" aria-pressed="false">St. Helens</button>
+        <button type="button" id="maps-open" aria-haspopup="dialog">My maps</button>
       </div>
       <div class="tools">
         <button type="button" id="view">View: <b>Map</b> <kbd>V</kbd></button>
@@ -74,8 +75,37 @@
       <p><span id="place"></span> <a href="../">Ian Smith</a></p>
     </div>
   </div>
-  <p class="credit"><span id="sheets"></span>. Elevation: USGS 3DEP via AWS Terrain Tiles.</p>
+  <p class="credit"><span id="sheets"></span><span id="osm" hidden>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Elevation: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a>.</span></p>
 </footer>
+
+<dialog id="maps" class="maps" aria-labelledby="maps-h">
+  <header><h2 id="maps-h">My maps</h2><button type="button" id="maps-close">Close</button></header>
+  <div class="cols">
+    <section aria-label="Add a map">
+      <form id="find" class="line">
+        <label for="q">Find a place, or enter latitude, longitude</label>
+        <input id="q" type="search" autocomplete="off" placeholder="Mount Fuji" enterkeyhint="search"><button type="submit">Search</button>
+      </form>
+      <ul id="hits" class="hits"></ul>
+      <div class="picker">
+        <canvas id="pick" tabindex="0" role="application" aria-label="Relief map. Drag or use arrow keys to move the place under the frame. Plus and minus zoom."></canvas>
+        <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div>
+      </div>
+      <p class="fine-print">The frame is what you will drive on. Drag to move it. Center: <span id="at"></span></p>
+      <form id="build" class="line">
+        <label for="mapname">Map name</label>
+        <input id="mapname" type="text" maxlength="40" autocomplete="off"><button type="submit" id="build-go" class="main">Build and save map</button>
+      </form>
+      <p id="maps-note" class="note" role="status"></p>
+    </section>
+    <section aria-labelledby="saved-h">
+      <h3 id="saved-h">Saved in this browser</h3>
+      <p id="saved-none" class="fine-print">No maps yet. Find a place and build it.</p>
+      <ul id="saved" class="saved"></ul>
+    </section>
+  </div>
+  <p class="fine-print">Search and map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. To share a map, open it and copy the page address.</p>
+</dialog>
 <noscript><p class="say">This map needs JavaScript.</p></noscript>
 </body>
 </html>

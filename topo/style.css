@@ -45,11 +45,50 @@ kbd { display: inline-block; min-width: 18px; padding: 0 4px; margin: 0 1px; bor
 .ctl button b { font-weight: 600; }
 .ctl button:hover { border-color: currentColor; }
 .ctl [aria-pressed="true"] { font-weight: 600; color: var(--mark); border-color: var(--mark); }
+#maps-open.on { font-weight: 600; color: var(--mark); border-color: var(--mark); }
 .name { text-align: right; }
 .name h1 { font-size: clamp(22px, 2.3vw, 34px); line-height: 1; font-weight: 800; letter-spacing: -.03em; white-space: nowrap; }
 .name p { margin-top: 6px; white-space: nowrap; }
 .name a { margin-left: 8px; color: inherit; text-underline-offset: 3px; }
 .credit { padding: 0 20px; font-size: 11px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.credit a { color: inherit; }
+
+.maps { width: min(860px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; overscroll-behavior: contain; padding: 18px 22px 16px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); font-size: 13px; }
+.maps::backdrop { background: rgb(30 28 20 / .45); }
+.maps header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.maps h2 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -.03em; }
+.maps h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.maps ul { list-style: none; margin: 0; padding: 0; }
+.maps a { color: inherit; }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 28px; margin-bottom: 12px; }
+.maps button { min-height: 36px; font-weight: 600; }
+.line { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; }
+.line label { grid-column: 1 / -1; font-weight: 600; }
+.line input { min-width: 0; height: 40px; padding: 0 10px; font: 500 16px var(--sans); color: inherit; background: #fff; border: 1.5px solid var(--ink); border-radius: 0; -webkit-appearance: none; appearance: none; }
+.line input::placeholder { color: #6d6a5f; }
+.line button { height: 40px; padding: 0 14px; border: 1.5px solid var(--ink); }
+.line button.main, .line button:hover { background: var(--ink); color: var(--paper); }
+.hits { margin: 4px 0 0 !important; }
+.hits button { width: 100%; min-height: 32px; text-align: left; font-weight: 500; }
+.hits button:hover, .saved .open:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.hits [aria-pressed="true"] { color: var(--mark); font-weight: 600; }
+.picker { position: relative; margin: 10px 0 6px; }
+#pick { display: block; width: 100%; height: 280px; border: 1.5px solid var(--ink); cursor: grab; touch-action: none; }
+#pick:active { cursor: grabbing; }
+.zoom { position: absolute; right: 10px; top: 10px; display: grid; gap: 4px; }
+.zoom button { width: 36px; background: var(--paper); border: 1.5px solid var(--ink); font-size: 18px; }
+.fine-print { color: var(--soft); font-size: 12px; }
+#build { margin-top: 10px; }
+.note { min-height: 36px; padding-top: 8px; }
+.note.bad { color: var(--mark); font-weight: 600; }
+.saved li { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+.saved .open { flex: 1; min-width: 0; text-align: left; font-weight: 500; }
+.saved .open b, .saved .open span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saved .open b { font-size: 14px; } .saved .open span { color: var(--soft); font-size: 12px; }
+.saved [aria-current] b { color: var(--mark); }
+.saved li > button:not(.open) { flex: none; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 720px) { .cols { grid-template-columns: minmax(0, 1fr); gap: 16px; } .maps { padding: 14px 16px; } #pick { height: 230px; } }
 
 .coarse { display: none; }
 @media (pointer: coarse) {
