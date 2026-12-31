@@ -1,14 +1,14 @@
 // The "My maps" window: find a place, frame it, build it, and manage what is saved.
 import { findPlace, survey, tile, project, unproject, mapId, coordName, MAX_LAT } from './survey.js';
-import * as store from './store.js';
+import { openStore } from './store.js';
 
 const $ = s => document.querySelector(s);
 const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 
 export class Maps {
-  // openPack(pack): show a map. current(): id of the map on screen.
-  constructor({ openPack, current }) {
-    Object.assign(this, { openPack, current, at: { lat: 46.5763, lon: 7.9904 }, z: 10, place: '', busy: null, tiles: new Map() });
+  // openPack(pack): show a map. current(): id of the map on screen. store: where maps are kept. build: makes a pack.
+  constructor({ openPack, current, store, build = survey, noun = 'map', missing = 'Water, roads and names did not load, so this map has contours only.', at = { lat: 46.5763, lon: 7.9904 } }) {
+    Object.assign(this, { openPack, current, store, noun, missing, builder: build, at, z: 10, place: '', busy: null, tiles: new Map() });
     this.box = $('#maps'); this.pick = $('#pick');
     $('#maps-open').addEventListener('click', () => this.show());
     $('#maps-close').addEventListener('click', () => this.box.close());
@@ -91,8 +91,8 @@ export class Maps {
   // ---------- build, save, open ----------
   // Shared by the form, the "get details" button and shared links.
   async make(spec, step, signal) {
-    const pack = await survey(spec, step, signal); let saved = true;
-    try { await store.save(pack); } catch (err) { console.warn(err); saved = false; }
+    const pack = await this.builder(spec, step, signal); let saved = true;
+    try { await this.store.save(pack); } catch (err) { console.warn(err); saved = false; }
     return { pack, saved };
   }
   async build(spec) {
@@ -101,28 +101,28 @@ export class Maps {
       const { pack, saved } = await this.make(spec, t => job.signal.aborted || this.note(t), job.signal);
       if (job.signal.aborted) return;
       this.openPack(pack);
-      const why = [pack.meta.partial && 'Water, roads and names did not load, so this map has contours only. Choose Get details in the list to try again.', !saved && 'This browser would not save the map. It stays open until you leave the page.'].filter(Boolean);
+      const why = [pack.meta.partial && `${this.missing} Choose Get details in the list to try again.`, !saved && `This browser would not save the ${this.noun}. It stays open until you leave the page.`].filter(Boolean);
       if (why.length) { this.note(why.join(' '), true); this.refresh(); } else { this.busy = null; this.box.close(); }
     } catch (err) {
       if (job.signal.aborted) this.note('Cancelled.');
-      else { console.error(err); this.note('Elevation did not load. Check your connection and try again.', true); }
-    } finally { if (this.busy === job) this.busy = null; go.textContent = 'Build and save map'; }
+      else { console.error(err); this.note(err.advice || 'Elevation did not load. Check your connection and try again.', true); }
+    } finally { if (this.busy === job) this.busy = null; go.textContent = `Build and save ${this.noun}`; }
   }
   async refresh() {
     const ul = $('#saved'); let items = [];
-    try { items = await store.list(); } catch { /* storage blocked: nothing to list */ }
+    try { items = await this.store.list(); } catch { /* storage blocked: nothing to list */ }
     $('#saved-none').hidden = !!items.length;
     ul.replaceChildren(...items.map(m => {
       const del = el('button', { type: 'button', textContent: 'Delete', ariaLabel: `Delete ${m.title}` });
       del.onclick = async () => {
         if (!del.dataset.sure) { del.dataset.sure = 1; del.textContent = 'Confirm delete'; del.ariaLabel = `Confirm delete ${m.title}`; return; }
-        try { await store.remove(m.id); this.refresh(); } catch { this.note('That map could not be deleted. Try again.', true); }
+        try { await this.store.remove(m.id); this.refresh(); } catch { this.note(`That ${this.noun} could not be deleted. Try again.`, true); }
       };
       del.onblur = () => { delete del.dataset.sure; del.textContent = 'Delete'; del.ariaLabel = `Delete ${m.title}`; };
       const open = el('button', { type: 'button', className: 'open' }, el('b', { textContent: m.title }), el('span', { textContent: m.place || `${m.lat.toFixed(2)}, ${m.lon.toFixed(2)}` }));
       if (m.id === this.current()) open.setAttribute('aria-current', 'true');
       open.onclick = async () => {
-        try { const p = await store.load(m.id); if (!p) throw new Error('missing'); this.openPack(p); this.box.close(); } catch { this.note('That map could not be opened. Build it again.', true); }
+        try { const p = await this.store.load(m.id); if (!p) throw new Error('missing'); this.openPack(p); this.box.close(); } catch { this.note(`That ${this.noun} could not be opened. Build it again.`, true); }
       };
       const row = el('li', {}, open);
       if (m.partial) row.append(el('button', { type: 'button', textContent: 'Get details', onclick: () => this.busy || this.build({ lat: m.lat, lon: m.lon, name: m.title, place: m.place }) }));
@@ -138,4 +138,4 @@ export function readLink(hash) {
   if (!m || Math.abs(+m[1]) > MAX_LAT || Math.abs(+m[2]) > 180) return null;
   return { id: mapId(+m[1], +m[2]), lat: +m[1], lon: +m[2], name: (p.get('name') || '').slice(0, 60), place: (p.get('in') || '').slice(0, 60) };
 }
-export { store };
+export const store = openStore('topo-drive');

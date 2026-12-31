@@ -72,3 +72,36 @@ Link to a sheet with `#teton`, `#yosemite`, `#chisos` or `#sthelens`.
 Built maps: elevation from AWS Terrain Tiles, search from Nominatim, map data from Overpass, © OpenStreetMap contributors.
 
 Printed sheets: USGS 7.5-minute topo vector sheets, USGS GNIS names, and USGS 3DEP elevation through AWS Terrain Tiles. The large area titles are placed by hand.
+
+## Under Sail (`sail/`)
+
+Sail a small sloop over real nautical charts. The wake bends the contours and scatters the soundings, which drift back. Not for navigation.
+
+| Action | Keys | Touch |
+|---|---|---|
+| Sail and steer | W, A, D or arrows | Drag toward where you want to go |
+| Back off (after grounding, or stuck facing the wind) | S | Back off |
+| Spinnaker (wind behind you) | Shift | Spinnaker |
+| Turn the wind | Q, E, or drag the dial | Drag the dial |
+| Change view | V | View |
+| Change ink | C | Ink |
+| Boat colors | G | Boat |
+| Clear the track | R | Clear track |
+| Next chart | M | Chart name |
+
+The boat cannot sail within about 35 degrees of the wind; zigzag to go upwind. Pass close to a buoy to round it.
+
+**My charts** builds a chart of any coast and saves it in the browser. Most custom charts have coarse depths offshore. If the coastline server is busy, the chart opens with depths only; choose **Get details** later.
+
+| File | Purpose |
+|---|---|
+| `js/main.js` | Page, camera, controls, instruments, chart border. |
+| `js/water.js` | Chart shader, wave simulation, shore distance, compass rose. |
+| `js/boat.js` | Sloop model and sailing physics. |
+| `js/letters.js`, `js/marks.js` | Floating names and soundings; buoys and lighthouses. |
+| `js/chart.js` | Builds a chart pack from heights, depths and OpenStreetMap data. |
+| `tools/` | Rebuilds `data/`. Add a chart in `tools/build_charts.mjs`, then in `CHARTS` in `js/main.js` and as a button in `index.html`. |
+
+Shared with Topo Drive: `topo/js/` `survey.js`, `maps.js`, `store.js`, `input.js`, `data.js` and the loft helpers in `models.js`. Test both pages after a change there.
+
+Sources: NOAA NCEI topobathy grids (printed charts), AWS Terrain Tiles (custom charts), OpenStreetMap contributors (coastline, names, buoys, lights).

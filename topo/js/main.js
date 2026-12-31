@@ -128,7 +128,7 @@ async function nextSheet() {
   const mine = await saved.list().catch(() => []), ids = [...SHEETS, ...mine.map(m => m.id)], id = ids[(ids.indexOf(map.meta.id) + 1) % ids.length];
   openSheet(SHEETS.includes(id) ? id : () => saved.load(id));
 }
-const maps = new Maps({ openPack: pack => openSheet(async () => pack), current: () => map?.meta.id });
+const maps = new Maps({ openPack: pack => openSheet(async () => pack), current: () => map?.meta.id, store: saved });
 const on = (sel, code) => $(sel).addEventListener('click', e => { key(code); if (e.detail) e.currentTarget.blur(); });
 on('#car', 'KeyG'); on('#view', 'KeyV'); on('#restore', 'KeyR'); on('#ink', 'KeyC');
 for (const b of document.querySelectorAll('[data-sheet]')) b.addEventListener('click', e => { openSheet(b.dataset.sheet); if (e.detail) b.blur(); });

@@ -64,7 +64,7 @@ function fourByFour(k) {
 
 // ---------- lofting ----------
 // Smooth curve through [z, value] points that never overshoots them.
-function curve(p) {
+export function curve(p) {
   const n = p.length, d = [], t = [];
   for (let i = 0; i < n - 1; i++) d.push((p[i + 1][1] - p[i][1]) / (p[i + 1][0] - p[i][0]));
   for (let i = 0; i < n; i++) t.push(i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]));
@@ -76,8 +76,8 @@ function curve(p) {
 }
 // A skin over sections in z. u runs 0..1 from the right sill, over the top, to the left sill, so any trim piece
 // (lamp, seam, pillar) can be cut from the same surface it sits on, lifted by `off`.
-const skin = (s) => ({ w: curve(s.w), lo: curve(s.lo), hi: curve(s.hi), nx: s.nx, ny: s.ny });
-function patch(s, z0, z1, u0 = 0, u1 = 1, off = 0, nz = 24, nu = 28, ends = false) {
+export const skin = (s) => ({ w: curve(s.w), lo: curve(s.lo), hi: curve(s.hi), nx: s.nx, ny: s.ny });
+export function patch(s, z0, z1, u0 = 0, u1 = 1, off = 0, nz = 24, nu = 28, ends = false) {
   const pos = [], idx = [], pw = (v, e) => Math.sign(v) * Math.abs(v) ** e, row = nu + 1, f = v => typeof v === 'function' ? v : () => v, a = f(u0), b = f(u1);
   for (let i = 0; i <= nz; i++) {
     // Sections crowd toward the ends, where the nose and tail curve fastest.

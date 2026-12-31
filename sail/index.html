@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Under Sail</title>
+<meta name="description" content="Sail a small sloop across real nautical charts. The wake bends every line it crosses.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Under Sail">
+<meta property="og:description" content="Sail a small sloop across real nautical charts. The wake bends every line it crosses.">
+<meta property="og:url" content="https://igneousid.github.io/vaporwave/sail/">
+<meta property="og:image" content="https://igneousid.github.io/vaporwave/sail/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fbf9f1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Spectral:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body class="loading" data-ink="paper">
+<main class="sheet">
+  <canvas id="gl" role="img" aria-label="Nautical chart with a small sailboat. Hold W or the up arrow to sail and steer with A and D or the arrow keys."></canvas>
+  <canvas id="rim" aria-hidden="true"></canvas>
+  <p id="say" class="say" role="status">Unrolling the chart…</p>
+
+  <header class="card title">
+    <p id="place"></p>
+    <h1 id="title">Under Sail</h1>
+    <p class="sub">Soundings in feet. Not for navigation.</p>
+    <p class="scale" aria-hidden="true"><i id="bar"></i><span id="bar-t"></span></p>
+    <dl>
+      <div><dt>Depth</dt><dd id="depth">0 ft</dd></div>
+      <div><dt>Sailed</dt><dd id="logged">0.0 nm</dd></div>
+      <div><dt>Marks rounded</dt><dd id="rounded">0 of 0</dd></div>
+    </dl>
+  </header>
+
+  <div class="wind">
+    <svg id="dial" viewBox="-50 -50 100 100" role="img" aria-label="Wind dial. Drag to turn the wind, or press Q and E.">
+      <circle r="48.5" class="face"/>
+      <g id="card"><path id="ticks"/><text y="-31">N</text></g>
+      <g id="windg"><path id="nogo"/><path class="arrow" d="M0 -26L5 -42L0 -38.5L-5 -42Z"/></g>
+      <g id="hullg"><path class="hull" d="M0 -13C5 -6 5 4 3.4 10H-3.4C-5 4 -5 -6 0 -13Z"/></g>
+    </svg>
+    <p><b id="knots">0.0</b> knots</p>
+    <p class="fine">Drag to turn the wind</p>
+  </div>
+
+  <p id="toast" class="toast" role="status"></p>
+  <p id="hint" class="hint">
+    <span class="fine">Hold <kbd>W</kbd> to sail, <kbd>A</kbd> <kbd>D</kbd> to steer, <kbd>Shift</kbd> for the spinnaker. Or drag anywhere.</span>
+    <span class="coarse">Drag anywhere to sail that way.</span>
+  </p>
+  <div id="stick" class="stick" hidden><i></i></div>
+  <div class="pads"><button type="button" data-pad="boost">Spinnaker</button><button type="button" data-pad="back">Back off</button></div>
+
+  <section id="paints" class="card paints" aria-label="Boat colors" hidden>
+    <button type="button" id="paints-close">Close</button>
+    <p>Hull</p><div><span id="s-hull" role="group" aria-label="Hull color"></span><input id="c-hull" type="color" aria-label="Custom hull color"></div>
+    <p>Spinnaker</p><div><span id="s-kite" role="group" aria-label="Spinnaker color"></span><input id="c-kite" type="color" aria-label="Custom spinnaker color"></div>
+  </section>
+
+  <nav class="card tools" aria-label="Chart controls">
+    <div class="charts" role="group" aria-label="Chart">
+      <button type="button" data-chart="goldengate" aria-pressed="false">San Francisco</button>
+      <button type="button" data-chart="acadia" aria-pressed="false">Acadia</button>
+      <button type="button" data-chart="vineyard" aria-pressed="false">Vineyard</button>
+      <button type="button" data-chart="sanjuan" aria-pressed="false">San Juan</button>
+      <button type="button" id="maps-open" aria-haspopup="dialog">My charts</button>
+    </div>
+    <div>
+      <button type="button" id="view">View: <b>Chart</b> <kbd>V</kbd></button>
+      <button type="button" id="ink">Ink: <b>Paper</b> <kbd>C</kbd></button>
+      <button type="button" id="boat" aria-expanded="false" aria-controls="paints">Boat <kbd>G</kbd></button>
+      <button type="button" id="reset">Clear track <kbd>R</kbd></button>
+    </div>
+    <p class="credit"><span id="credit"></span> Coast and marks © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. <a href="../">Ian Smith</a> · <a href="../topo/">Topo Drive</a></p>
+  </nav>
+</main>
+
+<dialog id="maps" class="maps" aria-labelledby="maps-h">
+  <header><h2 id="maps-h">My charts</h2><button type="button" id="maps-close">Close</button></header>
+  <div class="cols">
+    <section aria-label="Add a chart">
+      <form id="find" class="line">
+        <label for="q">Find a place, or enter latitude, longitude</label>
+        <input id="q" type="search" autocomplete="off" placeholder="Barcelona" enterkeyhint="search"><button type="submit">Search</button>
+      </form>
+      <ul id="hits" class="hits"></ul>
+      <div class="picker">
+        <canvas id="pick" tabindex="0" role="application" aria-label="Relief map. Drag or use arrow keys to move the place under the frame. Plus and minus zoom."></canvas>
+        <div class="zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div>
+      </div>
+      <p class="fine-print">The frame is what you will sail on. Keep some coast in it. Drag to move it. Center: <span id="at"></span></p>
+      <form id="build" class="line">
+        <label for="mapname">Chart name</label>
+        <input id="mapname" type="text" maxlength="40" autocomplete="off"><button type="submit" id="build-go" class="main">Build and save chart</button>
+      </form>
+      <p id="maps-note" class="note" role="status"></p>
+    </section>
+    <section aria-labelledby="saved-h">
+      <h3 id="saved-h">Saved in this browser</h3>
+      <p id="saved-none" class="fine-print">No charts yet. Find a place and build it.</p>
+      <ul id="saved" class="saved"></ul>
+    </section>
+  </div>
+  <p class="fine-print">Search and map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. To share a chart, open it and copy the page address.</p>
+</dialog>
+<noscript><p class="say">This chart needs JavaScript.</p></noscript>
+</body>
+</html>

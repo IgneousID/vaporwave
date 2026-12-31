@@ -82,7 +82,7 @@ export async function tile(z, x, y, signal) {
     } catch (err) { if (signal?.aborted || go === 2) throw err; }
   }
 }
-async function heights(x0, y0, signal, step) {
+export async function heights(x0, y0, signal, step) {
   const R = 4, S = N + 2 * R, big = new Float32Array(S * S), ax = x0 - R, ay = y0 - R, jobs = [];
   for (let ty = ay >> 8; ty <= (ay + S - 1) >> 8; ty++) for (let tx = ax >> 8; tx <= (ax + S - 1) >> 8; tx++) jobs.push([tx, ty]);
   const total = jobs.length; let done = 0;
@@ -102,13 +102,14 @@ async function heights(x0, y0, signal, step) {
 }
 
 // ---------- vectors ----------
-async function overpass(bbox, signal) {
-  const q = `[out:json][timeout:50][bbox:${bbox.map(v => v.toFixed(5)).join(',')}];(
-way[natural~"^(water|wood|glacier|coastline)$"];relation[type=multipolygon][natural~"^(water|wood|glacier)$"];
+const LAND_FEATURES = `way[natural~"^(water|wood|glacier|coastline)$"];relation[type=multipolygon][natural~"^(water|wood|glacier)$"];
 way[landuse~"^(forest|reservoir)$"];relation[type=multipolygon][landuse~"^(forest|reservoir)$"];
 way[waterway~"^(river|stream|canal)$"];
 way[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|track|path|bridleway)$"];
-node[natural~"^(peak|volcano|saddle)$"][name];node[waterway=waterfall][name];node[natural=valley][name];node[place~"^(city|town|village|hamlet)$"][name];
+node[natural~"^(peak|volcano|saddle)$"][name];node[waterway=waterfall][name];node[natural=valley][name];node[place~"^(city|town|village|hamlet)$"][name];`;
+export async function overpass(bbox, signal, features = LAND_FEATURES) {
+  const q = `[out:json][timeout:50][bbox:${bbox.map(v => v.toFixed(5)).join(',')}];(
+${features}
 );out tags geom;`;
   let last;
   // Public servers are often busy, so go round twice.
@@ -125,7 +126,7 @@ node[natural~"^(peak|volcano|saddle)$"][name];node[waterway=waterfall][name];nod
   throw last;
 }
 const LO = -4, HI = N + 4;
-function simplify(p, tol) {
+export function simplify(p, tol) {
   if (p.length < 3) return p;
   const keep = new Uint8Array(p.length), st = [[0, p.length - 1]]; keep[0] = keep[p.length - 1] = 1;
   while (st.length) {
@@ -138,7 +139,7 @@ function simplify(p, tol) {
   }
   return p.filter((_, i) => keep[i]);
 }
-function clipRing(p) {
+export function clipRing(p) {
   for (const [ax, lim, s] of [[0, LO, 1], [0, HI, -1], [1, LO, 1], [1, HI, -1]]) {
     const out = [];
     for (let i = 0; i < p.length; i++) {
@@ -150,7 +151,7 @@ function clipRing(p) {
   }
   return p;
 }
-function clipLine(p) {
+export function clipLine(p) {
   const out = []; let cur = [];
   for (let i = 1; i < p.length; i++) {
     const a = p[i - 1], b = p[i], off = [0, 1].some(k => Math.max(a[k], b[k]) < LO || Math.min(a[k], b[k]) > HI);
@@ -159,9 +160,9 @@ function clipLine(p) {
   if (cur.length > 1) out.push(cur);
   return out;
 }
-const same = (a, b) => a[0] === b[0] && a[1] === b[1];
+export const same = (a, b) => a[0] === b[0] && a[1] === b[1];
 // Join ways that share an end point. Points are compared before any rounding, so shared nodes match exactly.
-function chain(ways) {
+export function chain(ways) {
   const ends = new Map(), key = p => p[0] + ',' + p[1], add = (p, w) => (ends.get(key(p)) || ends.set(key(p), new Set()).get(key(p))).add(w);
   for (const w of ways) { add(w[0], w); add(w.at(-1), w); }
   const left = new Set(ways), out = [], take = w => { left.delete(w); ends.get(key(w[0])).delete(w); ends.get(key(w.at(-1))).delete(w); };
@@ -176,16 +177,16 @@ function chain(ways) {
   }
   return out;
 }
-const area = p => { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s / 2); };
+export const area = p => { let s = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s / 2); };
 const length = p => { let s = 0; for (let i = 1; i < p.length; i++) s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return s; };
-const encode = p => { const o = []; let X = 0, Y = 0; for (const q of p) { const x = Math.round(q[0] * 8), y = Math.round(q[1] * 8); o.push(x - X, y - Y); X = x; Y = y; } return o; };
+export const encode = p => { const o = []; let X = 0, Y = 0; for (const q of p) { const x = Math.round(q[0] * 8), y = Math.round(q[1] * 8); o.push(x - X, y - Y); X = x; Y = y; } return o; };
 function inside(rings, x, y) {
   let c = false;
   for (const p of rings) for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
   return c;
 }
 // A label point that is really on the shape: the middle of its widest span, over a few scan lines.
-function anchor(rings) {
+export function anchor(rings) {
   let y0 = Infinity, y1 = -Infinity, best = null;
   for (const [, y] of rings[0]) { y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   for (const f of [.5, .4, .6, .3, .7]) {
@@ -249,7 +250,7 @@ function layers(elements, x0, y0, h) {
 // OpenStreetMap draws coastlines with the water on the right. The coast cuts the sheet into regions, and
 // each region is sea or land by which side of the coast most of its shore lies on. Voting keeps a pier or
 // a narrow channel from flooding the land behind it.
-function seaMask(coast, h) {
+export function seaMask(coast, h) {
   const WALL = -1, reg = new Int32Array(N * N), at = (x, y) => x < 0 || y < 0 || x >= N || y >= N ? -1 : Math.floor(y) * N + Math.floor(x);
   const segs = coast.flatMap(p => p.slice(1).map((b, i) => [p[i], b, Math.hypot(b[0] - p[i][0], b[1] - p[i][1])])).filter(s => s[2] > 0);
   for (const [a, b, l] of segs) { const k = Math.ceil(l * 4); for (let i = 0; i <= k; i++) { const c = at(a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k); if (c >= 0) reg[c] = WALL; } }
