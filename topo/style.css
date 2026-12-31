@@ -90,12 +90,24 @@ kbd { display: inline-block; min-width: 18px; padding: 0 4px; margin: 0 1px; bor
 .saved li > button:not(.open) { flex: none; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 720px) { .cols { grid-template-columns: minmax(0, 1fr); gap: 16px; } .maps { padding: 14px 16px; } #pick { height: 230px; } }
 
+.garage { position: absolute; right: 16px; bottom: 16px; display: grid; grid-template-columns: 1fr auto; gap: 8px 20px; padding: 12px 16px 14px; background: var(--paper); border: 1.5px solid var(--ink); font-size: 13px; }
+.sheet:has(.garage:not([hidden])) .hint { opacity: 0; }
+.cars { display: flex; gap: 18px; }
+.garage > button, .cars button { min-height: 32px; font-weight: 600; border-bottom: 1.5px solid transparent; }
+.cars [aria-pressed="true"] { color: var(--mark); border-color: var(--mark); }
+.garage p, .paints { grid-column: 1 / -1; }
+.paints, .paints div, .paints label { display: flex; align-items: center; gap: 8px; }
+.paints { gap: 16px; }
+.paints button { width: 28px; height: 28px; border: 1.5px solid var(--ink); border-radius: 50%; }
+.paints [aria-pressed="true"] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--mark); }
+.paints input { width: 40px; height: 28px; padding: 0; border: 1.5px solid var(--ink); background: none; cursor: pointer; }
+
 .coarse { display: none; }
 @media (pointer: coarse) {
   .pads { display: flex; } .fine, .ctl kbd { display: none; } .coarse { display: inline; }
-  .hint { bottom: auto; top: 14px; } .ctl button { min-height: 36px; }
+  .hint { bottom: auto; top: 14px; } .garage { left: 12px; right: 12px; bottom: auto; top: 12px; } .paints { flex-wrap: wrap; } .paints div { flex-wrap: wrap; } .paints button { width: 34px; height: 34px; } .ctl button { min-height: 36px; }
 }
-@media (max-width: 1180px) { .scale { display: none; } }
+@media (max-width: 1340px) { .scale { display: none; } }
 @media (max-width: 960px) {
   .row { flex-wrap: wrap; gap: 6px 14px; padding: 0 14px 6px; }
   .index { width: 52px; height: 52px; }

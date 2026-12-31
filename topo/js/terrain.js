@@ -4,7 +4,7 @@ import { rasterize } from './data.js';
 
 const TRAIL_LIFE = 2.2;      // seconds a fresh cut keeps slumping outward
 const CUT = { r0: 15.5, r1: 19, w0: 30, w1: 78 };   // lane half-width and shoulder width, fresh -> settled
-export const LANE_R = 17;
+const LANE_R = 17;
 
 // Shared by the sheet and the lettering, so both sit on the same ground.
 export const GROUND = /* glsl */`
@@ -180,7 +180,7 @@ export class Terrain {
     fade.frustumCulled = false;
     this.fadeScene = new THREE.Scene().add(fade);
     this.cam = new THREE.Camera();
-    this.trail = []; this.healing = 0;
+    this.trail = []; this.healing = 0; this.trim = 0;      // trim: how much a narrow car takes off the lane
     this.cells = 512; this.flat = new Uint8Array(512 * 512);
   }
 
@@ -225,11 +225,11 @@ export class Terrain {
 
   // Record a sweep of the car body from one point to another.
   cut(x0, y0, x1, y1, age = 0) {
-    this.trail.push({ x0, y0, x1, y1, age });
+    this.trail.push({ x0, y0, x1, y1, age, trim: this.trim });
     this.mark(x0, y0, x1, y1);
   }
   mark(x0, y0, x1, y1) {
-    const R = LANE_R, c = 512, { n, e, base, meta } = this.map, cell = (2 * meta.mpu) ** 2;
+    const R = LANE_R - this.trim, c = 512, { n, e, base, meta } = this.map, cell = (2 * meta.mpu) ** 2;
     const ax = Math.max(0, Math.floor((Math.min(x0, x1) - R) / 2)), bx = Math.min(c - 1, Math.ceil((Math.max(x0, x1) + R) / 2));
     const ay = Math.max(0, Math.floor((Math.min(y0, y1) - R) / 2)), by = Math.min(c - 1, Math.ceil((Math.max(y0, y1) + R) / 2));
     const dx = x1 - x0, dy = y1 - y0, l = dx * dx + dy * dy || 1;
@@ -253,10 +253,10 @@ export class Terrain {
       r.render(this.fadeScene, this.cam);
     }
     let i = 0;
-    const put = (s, k) => {
+    const put = (s, k, trim) => {
       const q = 1 - (1 - k) ** 2;
       this.aSeg.array.set(s, i * 4);
-      this.aCut.array[i * 2] = CUT.r0 + (CUT.r1 - CUT.r0) * q;
+      this.aCut.array[i * 2] = CUT.r0 + (CUT.r1 - CUT.r0) * q - trim;
       this.aCut.array[i * 2 + 1] = CUT.w0 + (CUT.w1 - CUT.w0) * q;
       i++;
     };
@@ -265,10 +265,10 @@ export class Terrain {
       this.stampGeo.instanceCount = i; this.aSeg.needsUpdate = this.aCut.needsUpdate = true;
       r.render(this.stampScene, this.cam); i = 0;
     };
-    put(body, 0);
+    put(body, 0, this.trim);
     for (const s of this.trail) {
       s.age += dt;
-      put([s.x0, s.y0, s.x1, s.y1], Math.min(1, s.age / TRAIL_LIFE));
+      put([s.x0, s.y0, s.x1, s.y1], Math.min(1, s.age / TRAIL_LIFE), s.trim);
       if (i === MAX_STAMPS) flush();
     }
     flush();

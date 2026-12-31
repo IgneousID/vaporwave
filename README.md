@@ -43,9 +43,12 @@ Drive a 4x4 over real topographic maps. The car cuts the ground flat; contours b
 | Boost | Shift | B or RB | Boost button (touch) |
 | Change view: map, relief, chase | V | Y | View |
 | Change ink: survey, vaporwave | C | X | Ink |
+| Choose car and color | G | | Car |
 | Restore the land | R | Start | Restore land |
 | Next sheet | M | Back | Sheet names |
 | Zoom | | | Mouse wheel |
+
+Cars: a generic 4x4, a Mazda5 (second generation, starts white) and a Mazda3 hatchback (fourth generation, starts black). Each keeps its own color, saved in the browser.
 
 **My maps** adds a map of any place between 80° S and 80° N. Search or type a latitude and longitude, move the frame, name it, and build. It takes about 10 to 60 seconds. Maps are saved in that browser only (IndexedDB). The page address of a saved map is a link: anyone who opens it gets the same map built in their own browser. If the OpenStreetMap servers are busy, the map is saved with contours only, and **Get details** in the list tries again.
 
@@ -55,7 +58,8 @@ Link to a sheet with `#teton`, `#yosemite`, `#chisos` or `#sthelens`.
 | --- | --- |
 | `js/main.js` | Views, ink colours, collar, frame loop. |
 | `js/terrain.js` | Contour shader and the mask the car stamps flat. `CUT` sets lane and shoulder width. |
-| `js/car.js` | Car model and driving physics. |
+| `js/car.js` | Driving physics. |
+| `js/models.js` | The 4x4, Mazda5 and Mazda3. `CARS` sets each default color and how it drives. |
 | `js/letters.js` | Map lettering; each character can be knocked loose. |
 | `js/input.js` | Keyboard, gamepad and drag stick. |
 | `js/data.js` | Loads map packs; UTM and lat/long. |

@@ -4,6 +4,7 @@ import { Maps, linkFor, readLink, store as saved } from './maps.js';
 import { Terrain } from './terrain.js';
 import { Letters } from './letters.js';
 import { Car } from './car.js';
+import { CARS } from './models.js';
 import { Input } from './input.js';
 
 const $ = s => document.querySelector(s);
@@ -93,9 +94,32 @@ function setInk(k) {
   renderer.setClearColor(new THREE.Color(p.cPaper), 1);
   document.body.dataset.ink = k; $('#ink b').textContent = k === 'survey' ? 'Survey' : 'Vaporwave'; store.set('topo-ink', k);
 }
+// ---------- garage ----------
+const PAINTS = [['White', '#f4f5f6'], ['Silver', '#b9bdc2'], ['Gray', '#53575d'], ['Black', '#101114'], ['Red', '#9d1020'], ['Blue', '#1d4e9e'], ['Green', '#2f5d43'], ['Sand', '#b89a6a'], ['Pink', '#ff3fb4']];
+const isHex = c => /^#[0-9a-f]{6}$/i.test(c || ''), colors = {};
+for (const k in CARS) { const c = store.get('topo-paint-' + k); colors[k] = isHex(c) ? c : CARS[k].color; if (colors[k] !== CARS[k].color) car.paint(k, colors[k]); }
+function setCar(k) {
+  car.setKind(k); terrain.trim = CARS[k].trim; store.set('topo-car', k);
+  $('#car b').textContent = CARS[k].name; showGarage();
+}
+function setPaint(hex) { const k = car.kind; colors[k] = hex.toLowerCase(); car.paint(k, hex); store.set('topo-paint-' + k, colors[k]); showGarage(); }
+function showGarage() {
+  for (const b of document.querySelectorAll('[data-car]')) b.setAttribute('aria-pressed', b.dataset.car === car.kind);
+  for (const b of document.querySelectorAll('[data-paint]')) b.setAttribute('aria-pressed', b.dataset.paint === colors[car.kind]);
+  $('#paint').value = colors[car.kind]; $('#paint-for').textContent = `${CARS[car.kind].name} color`;
+}
+function toggleGarage(open = $('#garage').hidden) { $('#garage').hidden = !open; $('#car').setAttribute('aria-expanded', open); }
+for (const k in CARS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.car = k; b.textContent = CARS[k].name; b.onclick = e => { setCar(k); if (e.detail) b.blur(); }; $('#cars').append(b); }
+for (const [name, hex] of PAINTS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.paint = hex; b.title = name; b.setAttribute('aria-label', name); b.style.background = hex; b.onclick = e => { setPaint(hex); if (e.detail) b.blur(); }; $('#paints').append(b); }
+$('#paint').addEventListener('input', e => setPaint(e.target.value));
+$('#paint').addEventListener('change', e => e.target.blur());
+$('#garage-close').addEventListener('click', () => { toggleGarage(false); $('#car').focus({ preventScroll: true }); $('#car').blur(); });
+
 function restore() { if (!map) return; terrain.heal(); letters.reset(); last = [car.x, car.y]; index.clear(); }
 function key(code) {
-  if (code === 'KeyV') setView((view + 1) % VIEWS.length);
+  if (code === 'KeyG') toggleGarage();
+  else if (code === 'Escape') toggleGarage(false);
+  else if (code === 'KeyV') setView((view + 1) % VIEWS.length);
   else if (code === 'KeyR') restore();
   else if (code === 'KeyC') setInk(ink === 'survey' ? 'vapor' : 'survey');
   else if (code === 'KeyM' && map) nextSheet();
@@ -106,7 +130,7 @@ async function nextSheet() {
 }
 const maps = new Maps({ openPack: pack => openSheet(async () => pack), current: () => map?.meta.id });
 const on = (sel, code) => $(sel).addEventListener('click', e => { key(code); if (e.detail) e.currentTarget.blur(); });
-on('#view', 'KeyV'); on('#restore', 'KeyR'); on('#ink', 'KeyC');
+on('#car', 'KeyG'); on('#view', 'KeyV'); on('#restore', 'KeyR'); on('#ink', 'KeyC');
 for (const b of document.querySelectorAll('[data-sheet]')) b.addEventListener('click', e => { openSheet(b.dataset.sheet); if (e.detail) b.blur(); });
 canvas.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.max(.55, Math.min(2.1, zoom * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .0025))); }, { passive: false });
 
@@ -248,7 +272,7 @@ function tick(dt) {
   drawStrip(); drawScale(); index.draw(); readouts();
 }
 
-setInk(INKS[store.get('topo-ink')] ? store.get('topo-ink') : 'survey'); setView(0); resize();
+setInk(INKS[store.get('topo-ink')] ? store.get('topo-ink') : 'survey'); setView(0); setCar(CARS[store.get('topo-car')] ? store.get('topo-car') : '4x4'); resize();
 // A shared link opens the saved copy, or builds and saves the map if this browser does not have it yet.
 const fromLink = l => async () => await saved.load(l.id).catch(() => null) || (await maps.make(l, say)).pack;
 function firstSheet() {
@@ -256,4 +280,4 @@ function firstSheet() {
   return openSheet(SHEETS.includes(asked) ? asked : link ? fromLink(link) : 'teton', true).then(() => { if (!map) return openSheet('teton', true); });
 }
 firstSheet().then(() => requestAnimationFrame(frame));
-window.topo = { tick, car, terrain, letters, cam, input, setView, setInk, restore, openSheet, maps, get map() { return map; }, get dpr() { return dpr; } };
+window.topo = { tick, car, terrain, letters, cam, input, setView, setInk, setCar, setPaint, restore, openSheet, maps, get map() { return map; }, get dpr() { return dpr; } };

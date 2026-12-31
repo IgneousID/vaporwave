@@ -38,6 +38,15 @@
     <button type="button" data-pad="hand">Drift</button>
     <button type="button" data-pad="back">Reverse</button>
   </div>
+  <section id="garage" class="garage" aria-label="Choose a car and its color" hidden>
+    <div id="cars" class="cars" role="group" aria-label="Car"></div>
+    <button type="button" id="garage-close">Close</button>
+    <p id="paint-for">4x4 color</p>
+    <div class="paints">
+      <div id="paints" role="group" aria-label="Color"></div>
+      <label>Custom <input id="paint" type="color"></label>
+    </div>
+  </section>
 </main>
 
 <footer class="collar">
@@ -65,6 +74,7 @@
         <button type="button" id="maps-open" aria-haspopup="dialog">My maps</button>
       </div>
       <div class="tools">
+        <button type="button" id="car" aria-expanded="false" aria-controls="garage">Car: <b>4x4</b> <kbd>G</kbd></button>
         <button type="button" id="view">View: <b>Map</b> <kbd>V</kbd></button>
         <button type="button" id="ink">Ink: <b>Survey</b> <kbd>C</kbd></button>
         <button type="button" id="restore">Restore land <kbd>R</kbd></button>

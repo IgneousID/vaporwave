@@ -218,7 +218,7 @@ export class Letters {
       const dx = g.x - car.x, dy = g.y - car.y;
       if (dx * dx + dy * dy < 1900) {
         // Car frame: u forward, v to the right.
-        const u = dx * s - dy * c, v = dx * c + dy * s, hu = 31 + g.size * .3, hv = 14.5 + g.size * .3;
+        const u = dx * s - dy * c, v = dx * c + dy * s, hu = 31 + g.size * .3, hv = car.spec.half + g.size * .3;
         if (Math.abs(u) < hu && Math.abs(v) < hv) {
           const sp = Math.hypot(car.vx, car.vy), side = v >= 0 ? 1 : -1, nose = u > 0 ? 1 : 0;
           // Off the bow or out of the door: pushed to the near side, then thrown on with the car's speed.
