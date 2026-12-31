@@ -105,3 +105,7 @@ The boat cannot sail within about 35 degrees of the wind; zigzag to go upwind. P
 Shared with Topo Drive: `topo/js/` `survey.js`, `maps.js`, `store.js`, `input.js`, `data.js` and the loft helpers in `models.js`. Test both pages after a change there.
 
 Sources: NOAA NCEI topobathy grids (printed charts), AWS Terrain Tiles (custom charts), OpenStreetMap contributors (coastline, names, buoys, lights).
+
+## Before you publish
+
+Run `node tools/stamp.mjs` after any change in `topo/` or `sail/`. It gives each script a version tag, so browsers cannot mix cached files from two releases.

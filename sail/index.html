@@ -15,14 +15,41 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Spectral:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-} }
+<link rel="stylesheet" href="style.css?v=6c4691dd">
+<script>
+// If the page cannot start, say so and why, instead of waiting for ever.
+(() => {
+  const waiting = () => document.body?.classList.contains('loading'), tell = why => { const e = document.querySelector('#say'); if (!waiting() || !e) return; e.hidden = false; e.textContent = `The chart did not start. Reload the page with Ctrl+F5 (Cmd+Shift+R on a Mac). If this stays, send this message: ${why}`; };
+  addEventListener('error', e => { if (e.message) tell(e.message); else if (e.target?.tagName === 'SCRIPT') tell(`could not load ${e.target.src}`); }, true);
+  addEventListener('unhandledrejection', e => tell(e.reason?.message || String(e.reason)));
+  setTimeout(() => { if (!window.sail) tell('scripts did not load within 20 seconds'); }, 20000);
+})();
 </script>
-<script type="module" src="js/main.js"></script>
+<script type="importmap">
+{
+ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "./js/boat.js": "./js/boat.js?v=d3243233",
+  "./js/chart.js": "./js/chart.js?v=16f0409e",
+  "./js/letters.js": "./js/letters.js?v=7043c886",
+  "./js/main.js": "./js/main.js?v=31c24ec1",
+  "./js/marks.js": "./js/marks.js?v=e8ee6413",
+  "./js/water.js": "./js/water.js?v=ddb9fd63",
+  "../topo/js/car.js": "../topo/js/car.js?v=1695838a",
+  "../topo/js/data.js": "../topo/js/data.js?v=2cc35f31",
+  "../topo/js/input.js": "../topo/js/input.js?v=e68b4fc7",
+  "../topo/js/letters.js": "../topo/js/letters.js?v=0ae04970",
+  "../topo/js/main.js": "../topo/js/main.js?v=294d5300",
+  "../topo/js/maps.js": "../topo/js/maps.js?v=3f051e3f",
+  "../topo/js/models.js": "../topo/js/models.js?v=d8fef6d1",
+  "../topo/js/store.js": "../topo/js/store.js?v=bd297438",
+  "../topo/js/survey.js": "../topo/js/survey.js?v=96e41028",
+  "../topo/js/terrain.js": "../topo/js/terrain.js?v=8c12de11"
+ }
+}
+</script>
+<script type="module" src="js/main.js?v=31c24ec1"></script>
 </head>
 <body class="loading" data-ink="paper">
 <main class="sheet">

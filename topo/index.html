@@ -15,14 +15,35 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;800&family=Libre+Caslon+Text:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-} }
+<link rel="stylesheet" href="style.css?v=4b2da7ee">
+<script>
+// If the page cannot start, say so and why, instead of waiting for ever.
+(() => {
+  const waiting = () => document.body?.classList.contains('loading'), tell = why => { const e = document.querySelector('#say'); if (!waiting() || !e) return; e.hidden = false; e.textContent = `The map did not start. Reload the page with Ctrl+F5 (Cmd+Shift+R on a Mac). If this stays, send this message: ${why}`; };
+  addEventListener('error', e => { if (e.message) tell(e.message); else if (e.target?.tagName === 'SCRIPT') tell(`could not load ${e.target.src}`); }, true);
+  addEventListener('unhandledrejection', e => tell(e.reason?.message || String(e.reason)));
+  setTimeout(() => { if (!window.topo) tell('scripts did not load within 20 seconds'); }, 20000);
+})();
 </script>
-<script type="module" src="js/main.js"></script>
+<script type="importmap">
+{
+ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+  "./js/car.js": "./js/car.js?v=1695838a",
+  "./js/data.js": "./js/data.js?v=2cc35f31",
+  "./js/input.js": "./js/input.js?v=e68b4fc7",
+  "./js/letters.js": "./js/letters.js?v=0ae04970",
+  "./js/main.js": "./js/main.js?v=294d5300",
+  "./js/maps.js": "./js/maps.js?v=3f051e3f",
+  "./js/models.js": "./js/models.js?v=d8fef6d1",
+  "./js/store.js": "./js/store.js?v=bd297438",
+  "./js/survey.js": "./js/survey.js?v=96e41028",
+  "./js/terrain.js": "./js/terrain.js?v=8c12de11"
+ }
+}
+</script>
+<script type="module" src="js/main.js?v=294d5300"></script>
 </head>
 <body class="loading" data-ink="survey">
 <main class="sheet">

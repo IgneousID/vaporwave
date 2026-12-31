@@ -49,7 +49,7 @@ let W = 1, H = 1, dpr = Math.min(devicePixelRatio || 1, 2);
 async function openChart(src, first) {
   const ticket = ++loading; document.body.classList.add('loading'); say('Unrolling the chart…');
   try {
-    const [m] = await Promise.all([typeof src === 'string' ? loadMap(src) : src().then(unpack), Promise.all(['500 80px "Barlow Semi Condensed"', 'italic 500 80px Spectral', '500 80px Spectral'].map(f => document.fonts.load(f).catch(() => {})))]);
+    const [m] = await Promise.all([typeof src === 'string' ? loadMap(src) : src().then(unpack), Promise.all(['500 80px "Barlow Semi Condensed"', 'italic 500 80px Spectral', '500 80px Spectral'].map(f => Promise.race([document.fonts.load(f), new Promise(r => setTimeout(r, 4000))]).catch(() => {})))]);
     if (ticket !== loading) return; map = m;
   } catch (err) {
     if (ticket !== loading) return; console.error(err); document.body.classList.remove('loading');
