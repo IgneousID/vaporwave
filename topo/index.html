@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Topo Drive</title>
+<meta name="description" content="Drive a 4x4 across real USGS topographic maps and push the terrain flat.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Topo Drive">
+<meta property="og:description" content="Drive a 4x4 across real USGS topographic maps and push the terrain flat.">
+<meta property="og:url" content="https://igneousid.github.io/vaporwave/topo/">
+<meta property="og:image" content="https://igneousid.github.io/vaporwave/topo/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#fdf8e8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;800&family=Libre+Caslon+Text:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="js/main.js"></script>
+</head>
+<body class="loading" data-ink="survey">
+<main class="sheet">
+  <canvas id="gl" role="img" aria-label="Topographic map with a drivable 4x4. Steer with the arrow keys or W, A, S and D."></canvas>
+  <p id="say" class="say" role="status">Unfolding the sheet…</p>
+  <p id="hint" class="hint">
+    <span class="fine"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to drive, <kbd>Space</kbd> to drift, <kbd>Shift</kbd> to boost. Or drag anywhere to steer.</span>
+    <span class="coarse">Drag anywhere to drive.</span>
+  </p>
+  <div id="stick" class="stick" hidden><i></i></div>
+  <div class="pads">
+    <button type="button" data-pad="boost">Boost</button>
+    <button type="button" data-pad="hand">Drift</button>
+    <button type="button" data-pad="back">Reverse</button>
+  </div>
+</main>
+
+<footer class="collar">
+  <canvas id="strip" class="strip" aria-hidden="true"></canvas>
+  <div class="row">
+    <canvas id="index" class="index" width="128" height="128" role="img" aria-label="Index map of ground flattened so far"></canvas>
+    <dl class="facts">
+      <div><dt>Flattened</dt><dd id="graded">0.0%</dd></div>
+      <div><dt>Earth moved</dt><dd id="moved">0.0 km³</dd></div>
+      <div><dt>Ground was</dt><dd id="elev">0 ft</dd></div>
+      <div class="wide"><dt>Position</dt><dd id="pos">–</dd></div>
+    </dl>
+    <div class="scale" aria-hidden="true">
+      <p id="ratio">1:50 000</p>
+      <p><i id="bar-mi"></i><span></span></p>
+      <p><i id="bar-km"></i><span></span></p>
+      <p>Contour interval 100 feet</p>
+    </div>
+    <div class="ctl">
+      <div class="sheets" role="group" aria-label="Map sheet">
+        <button type="button" data-sheet="teton" aria-pressed="false">Tetons</button>
+        <button type="button" data-sheet="yosemite" aria-pressed="false">Yosemite</button>
+        <button type="button" data-sheet="chisos" aria-pressed="false">Chisos</button>
+        <button type="button" data-sheet="sthelens" aria-pressed="false">St. Helens</button>
+      </div>
+      <div class="tools">
+        <button type="button" id="view">View: <b>Map</b> <kbd>V</kbd></button>
+        <button type="button" id="ink">Ink: <b>Survey</b> <kbd>C</kbd></button>
+        <button type="button" id="restore">Restore land <kbd>R</kbd></button>
+      </div>
+    </div>
+    <div class="name">
+      <h1 id="title">Topo Drive</h1>
+      <p><span id="place"></span> <a href="../">Ian Smith</a></p>
+    </div>
+  </div>
+  <p class="credit"><span id="sheets"></span>. Elevation: USGS 3DEP via AWS Terrain Tiles.</p>
+</footer>
+<noscript><p class="say">This map needs JavaScript.</p></noscript>
+</body>
+</html>

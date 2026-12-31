@@ -31,3 +31,33 @@ Files: `js/fx.js` holds the window drag, card tilt and aesthetic mode.
 ## Links from each resume
 
 Add `?from=ps` (default), `?from=ux` or `?from=pm` to change the role line and headline.
+
+## Topo Drive (`topo/`)
+
+Drive a 4x4 over real topographic maps. The car cuts the ground flat; contours bunch up beside the lane. Live at https://igneousid.github.io/vaporwave/topo/.
+
+| Control | Keyboard | Gamepad | Touch / mouse |
+| --- | --- | --- | --- |
+| Drive and steer | WASD or arrows | Triggers, left stick | Drag anywhere |
+| Drift | Space | A | Drift button (touch) |
+| Boost | Shift | B or RB | Boost button (touch) |
+| Change view: map, relief, chase | V | Y | View |
+| Change ink: survey, vaporwave | C | X | Ink |
+| Restore the land | R | Start | Restore land |
+| Next sheet | M | Back | Sheet names |
+| Zoom | | | Mouse wheel |
+
+Link to a sheet with `#teton`, `#yosemite`, `#chisos` or `#sthelens`.
+
+| File | What it does |
+| --- | --- |
+| `js/main.js` | Views, ink colours, collar, frame loop. |
+| `js/terrain.js` | Contour shader and the mask the car stamps flat. `CUT` sets lane and shoulder width. |
+| `js/car.js` | Car model and driving physics. |
+| `js/letters.js` | Map lettering; each character can be knocked loose. |
+| `js/input.js` | Keyboard, gamepad and drag stick. |
+| `js/data.js` | Loads map packs; UTM and lat/long. |
+| `data/` | One height file (`.bin`) and one vector file (`.json`) per map. |
+| `tools/build_maps.py` | Rebuilds `data/` from USGS sources. Add a map in `MAPS`, then add its id to `SHEETS` in `js/main.js` and a button in `topo/index.html`. |
+
+Data: USGS 7.5-minute topo vector sheets, USGS GNIS names, and USGS 3DEP elevation through AWS Terrain Tiles. The large area titles are placed by hand.
